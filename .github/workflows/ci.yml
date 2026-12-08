@@ -1,0 +1,33 @@
+name: ci
+
+# Self-contained CI for this single-protocol plugin: it depends only on
+# github.com/easydev-org/easy-registry/core (a versioned module), so a plain
+# setup-go + build + test is enough. No other protocol and no orchestrator.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: build
+        env: { CGO_ENABLED: "0" }
+        run: go build ./...
+      - name: vet
+        env: { CGO_ENABLED: "0" }
+        run: go vet ./...
+      - name: test
+        env: { CGO_ENABLED: "0" }
+        run: go test ./...
