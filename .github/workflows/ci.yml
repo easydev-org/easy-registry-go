@@ -1,33 +1,34 @@
 name: ci
 
-# Self-contained CI for this single-protocol plugin: it depends only on
-# github.com/easydev-org/easy-registry/core (a versioned module), so a plain
-# setup-go + build + test is enough. No other protocol and no orchestrator.
+# THE only workflow. No steps, no per-gate YAML: it hands this repo's `ci.py` to
+# gha-runner's orchestrate.yml, which spins the orchestrator and runs the Plan
+# (build / vet / test / race are all Tasks in ci.py).
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      targets:
+        description: "all | quick | <task> (build, vet, test, race)"
+        required: false
+        default: all
+      relay:
+        description: "wss://relay/ws for external mode; empty = quick tunnel"
+        required: false
+        default: ''
 
 permissions:
+  actions: write
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-      - name: build
-        env: { CGO_ENABLED: "0" }
-        run: go build ./...
-      - name: vet
-        env: { CGO_ENABLED: "0" }
-        run: go vet ./...
-      - name: test
-        env: { CGO_ENABLED: "0" }
-        run: go test ./...
+  ci:
+    uses: easydev-org/gha-runner/.github/workflows/orchestrate.yml@main
+    with:
+      path: .
+      entry: ci.py
+      targets: ${{ github.event.inputs.targets || 'all' }}
+      relay: ${{ github.event.inputs.relay || '' }}
+    secrets: inherit
